@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>IcePro — Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #07111C;
+    --surface: #0D1E2F;
+    --card:    #112233;
+    --border:  #1A3550;
+    --ice:     #00C9FF;
+    --ice2:    #1E6FBF;
+    --text:    #D6EAF8;
+    --muted:   #5E8BA8;
+    --success: #00E5A0;
+    --warn:    #FFB347;
+    --danger:  #FF5C5C;
+    --font:    'Inter', sans-serif;
+    --mono:    'DM Mono', monospace;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* ── APP SHELL ── */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ── TOP HEADER ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: calc(var(--safe-top) + 14px) 18px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #00C9FF, #1E6FBF);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .header-title { font-size: 16px; font-weight: 700; color: #fff; }
+  .header-sub   { font-size: 11px; color: var(--muted); }
+  .badge-live {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 500;
+    color: var(--success);
+    background: rgba(0,229,160,.1);
+    border: 1px solid rgba(0,229,160,.25);
+    border-radius: 20px;
+    padding: 4px 10px;
+  }
+  .badge-live::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── SCROLL AREA ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 14px calc(var(--safe-bot) + 72px);
+  }
+
+  /* ── TAB CONTENT ── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 18px 0 10px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* ── KPI GRID 2x2 ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--ice), var(--ice2), transparent);
+  }
+  .kpi-icon { font-size: 20px; margin-bottom: 8px; opacity: .7; }
+  .kpi-label {
+    font-size: 10px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-family: var(--mono); font-size: 24px; font-weight: 500;
+    color: #fff; line-height: 1; margin-bottom: 5px;
+  }
+  .kpi-value span { font-size: 13px; color: var(--muted); }
+  .kpi-delta { font-size: 11px; }
+  .delta-up   { color: var(--success); }
+  .delta-down { color: var(--danger); }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .pill {
+    font-size: 10px; font-weight: 500;
+    background: rgba(0,201,255,.12); color: var(--ice);
+    border-radius: 20px; padding: 2px 9px;
+  }
+
+  /* ── BAR CHART ── */
+  .bar-chart {
+    display: flex; align-items: flex-end; gap: 7px; height: 120px;
+  }
+  .bar-group {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 5px; height: 100%; justify-content: flex-end;
+  }
+  .bar-wrap { width: 100%; display: flex; gap: 2px; align-items: flex-end; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; }
+  .bar-lbl { font-size: 9px; color: var(--muted); }
+  .chart-legend { display: flex; gap: 12px; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── CLIENTS ── */
+  .client-list { display: flex; flex-direction: column; gap: 12px; }
+  .client-row  { display: flex; align-items: center; gap: 11px; }
+  .client-logo {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .client-info { flex: 1; min-width: 0; }
+  .client-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .client-detail { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .client-bar-wrap { height: 3px; background: rgba(255,255,255,.07); border-radius: 2px; }
+  .client-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--ice), var(--ice2)); }
+  .client-rev { font-family: var(--mono); font-size: 13px; font-weight: 500; color: #fff; white-space: nowrap; }
+
+  /* ── ORDERS (card list en móvil, no tabla) ── */
+  .order-list { display: flex; flex-direction: column; gap: 8px; }
+  .order-item {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+  .order-id { font-family: var(--mono); font-size: 12px; color: var(--ice); width: 40px; flex-shrink: 0; }
+  .order-info { flex: 1; min-width: 0; }
+  .order-client { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .order-product { font-size: 10px; color: var(--muted); }
+  .order-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .order-ton { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* ── STATUS BADGES ── */
+  .status {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 500;
+    border-radius: 20px; padding: 3px 8px;
+    white-space: nowrap;
+  }
+  .status::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .s-entregado { color:var(--success); background:rgba(0,229,160,.1); }
+  .s-transito  { color:var(--ice);     background:rgba(0,201,255,.1); }
+  .s-pendiente { color:var(--warn);    background:rgba(255,179,71,.1); }
+  .s-cancelado { color:var(--danger);  background:rgba(255,92,92,.1); }
+
+  /* ── GAUGE ── */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 4px 0 8px; }
+  .gauge-svg  { width: 180px; height: 105px; }
+  .gauge-value { font-family: var(--mono); font-size: 30px; font-weight: 500; color: #fff; text-align: center; margin-top: -4px; }
+  .gauge-sublabel { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 14px; }
+  .gauge-stats { display: flex; gap: 24px; justify-content: center; margin-bottom: 16px; }
+  .gs { text-align: center; }
+  .gs-val { font-family: var(--mono); font-size: 15px; font-weight: 500; color: #fff; }
+  .gs-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--muted);
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .info-val { font-family: var(--mono); font-size: 12px; }
+
+  /* ── ALERTS ── */
+  .alert-list { display: flex; flex-direction: column; gap: 8px; }
+  .alert-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 12px; border-radius: 10px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.05);
+  }
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-text { font-size: 12.5px; font-weight: 500; margin-bottom: 2px; }
+  .alert-meta { font-size: 10px; color: var(--muted); }
+  .a-warn  { border-left: 3px solid var(--warn); }
+  .a-info  { border-left: 3px solid var(--ice); }
+  .a-ok    { border-left: 3px solid var(--success); }
+  .a-error { border-left: 3px solid var(--danger); }
+
+  /* ── FAB BUTTON ── */
+  .fab {
+    position: fixed;
+    right: 20px;
+    bottom: calc(var(--safe-bot) + 76px);
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00C9FF, #1E6FBF);
+    border: none;
+    color: #fff; font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(0,201,255,.4);
+    cursor: pointer;
+    z-index: 20;
+  }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bot);
+    z-index: 10;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 3px;
+    padding: 10px 0 8px;
+    cursor: pointer;
+    background: none; border: none;
+    color: var(--muted);
+    font-size: 10px;
+    font-family: var(--font);
+    font-weight: 500;
+    transition: color .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn .nav-icon { font-size: 20px; }
+  .nav-btn.active { color: var(--ice); }
+  .nav-btn.active .nav-icon { filter: drop-shadow(0 0 6px rgba(0,201,255,.6)); }
+
+  /* ── DESKTOP OVERRIDE ── */
+  @media (min-width: 600px) {
+    .app { max-width: 100%; flex-direction: row; }
+    .bottom-nav { display: none; }
+    .fab { display: none; }
+
+    .sidebar-desktop {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex !important;
+      flex-direction: column;
+      padding: 28px 0;
+      flex-shrink: 0;
+      height: 100dvh;
+      overflow-y: auto;
+    }
+
+    .header { display: none; }
+
+    .scroll-area {
+      padding-bottom: 32px;
+      overflow-y: auto;
+    }
+
+    .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 12px;
+    }
+    .mid-grid > .card { margin-bottom: 0; }
+
+    .bot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 280px;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .bot-grid > .card { margin-bottom: 0; }
+
+    /* on desktop show all panels */
+    .tab-panel { display: block !important; }
+    .desktop-main { flex: 1; padding: 28px 24px; overflow-y: auto; }
+    .desktop-main .section-label:first-child { margin-top: 0; }
+
+    .d-logo {
+      padding: 0 24px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .d-logo-mark {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #00C9FF, #1E6FBF);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; margin-bottom: 10px;
+    }
+    .d-logo-name { font-size: 15px; font-weight: 700; color: #fff; }
+    .d-logo-sub  { font-size: 10px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+    .d-nav-label {
+      font-size: 10px; font-weight: 600; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted);
+      padding: 8px 24px 6px;
+    }
+    .d-nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 24px; font-size: 13px; color: var(--muted);
+      cursor: pointer; border-left: 3px solid transparent;
+      transition: all .15s;
+    }
+    .d-nav-item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+    .d-nav-item.active { color: #fff; border-left-color: var(--ice); background: rgba(0,201,255,.07); }
+    .d-avatar {
+      margin-top: auto; padding: 16px 24px 0;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .d-avatar-pic {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #1E6FBF, #00C9FF);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+    }
+    .d-name { font-size: 13px; font-weight: 500; }
+    .d-role { font-size: 11px; color: var(--muted); }
+
+    .desktop-topbar {
+      display: flex !important;
+      align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .desktop-topbar h1 { font-size: 20px; font-weight: 700; }
+    .desktop-topbar-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      padding: 7px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; border: none; transition: all .15s;
+    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-primary { background: linear-gradient(135deg,#00C9FF,#1E6FBF); color: #fff; }
+  }
+
+  .sidebar-desktop { display: none; }
+  .desktop-topbar  { display: none; }
+  .mid-grid, .bot-grid { display: contents; }
+</style>
+</head>
+<body>
+
+<!-- DESKTOP SIDEBAR (hidden on mobile) -->
+<aside class="sidebar-desktop">
+  <div class="d-logo">
+    <div class="d-logo-mark">🧊</div>
+    <div class="d-logo-name">IcePro</div>
+    <div class="d-logo-sub">Panel Comercial</div>
+  </div>
+  <div class="d-nav-label">Principal</div>
+  <div class="d-nav-item active"><span>📊</span> Dashboard</div>
+  <div class="d-nav-item"><span>🧊</span> Producción</div>
+  <div class="d-nav-item"><span>📦</span> Pedidos</div>
+  <div class="d-nav-item"><span>🚚</span> Entregas</div>
+  <div class="d-nav-label" style="margin-top:12px">Comercial</div>
+  <div class="d-nav-item"><span>🏪</span> Clientes Retail</div>
+  <div class="d-nav-item"><span>📋</span> Contratos</div>
+  <div class="d-nav-item"><span>💰</span> Facturación</div>
+  <div class="d-nav-item"><span>📈</span> Reportes</div>
+  <div class="d-avatar">
+    <div class="d-avatar-pic">MR</div>
+    <div><div class="d-name">Mario Reyes</div><div class="d-role">Gte. Comercial</div></div>
+  </div>
+</aside>
+
+<!-- MOBILE APP -->
+<div class="app">
+
+  <!-- HEADER (mobile only) -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-mark">🧊</div>
+      <div>
+        <div class="header-title">IcePro</div>
+        <div class="header-sub">Sem. 26 · Jun 2026</div>
+      </div>
+    </div>
+    <div class="badge-live">En vivo</div>
+  </header>
+
+  <!-- SCROLL AREA -->
+  <div class="scroll-area" id="scrollArea">
+
+    <!-- Desktop topbar -->
+    <div class="desktop-topbar">
+      <div>
+        <h1>Dashboard Comercial</h1>
+        <div class="desktop-topbar-sub">Semana 26 · Junio 2026 · Turno: Mañana</div>
+      </div>
+      <div class="topbar-actions">
+        <div class="badge-live">En vivo</div>
+        <button class="btn btn-ghost">📤 Exportar</button>
+        <button class="btn btn-primary">+ Nuevo pedido</button>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: RESUMEN ═══ -->
+    <div class="tab-panel active" id="tab-resumen">
+
+      <div class="section-label">KPIs del día</div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon">🧊</div>
+          <div class="kpi-label">Producción</div>
+          <div class="kpi-value">48.2<span> t</span></div>
+          <div class="kpi-delta delta-up">▲ 6.3% vs ayer</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">📦</div>
+          <div class="kpi-label">Pedidos activos</div>
+          <div class="kpi-value">127</div>
+          <div class="kpi-delta delta-up">▲ 14 nuevos</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">💰</div>
+          <div class="kpi-label">Ingresos sem.</div>
+          <div class="kpi-value">$1.84<span>M</span></div>
+          <div class="kpi-delta delta-up">▲ 11.2%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🚚</div>
+          <div class="kpi-label">Despachos</div>
+          <div class="kpi-value">23<span> rut</span></div>
+          <div class="kpi-delta delta-down">▼ 3 retrasados</div>
+        </div>
+      </div>
+
+      <!-- Alertas rápidas -->
+      <div class="section-label">Alertas operacionales</div>
+      <div class="alert-list">
+        <div class="alert-item a-error">
+          <div class="alert-icon">🚨</div>
+          <div>
+            <div class="alert-text">Pedido #4818 sin confirmar despacho</div>
+            <div class="alert-meta">Ekono · Vence 14:00 hoy</div>
+          </div>
+        </div>
+        <div class="alert-item a-warn">
+          <div class="alert-icon">⚠️</div>
+          <div>
+            <div class="alert-text">Cámara 3 fuera de servicio</div>
+            <div class="alert-meta">Desde 08:14 · Técnico en camino</div>
+          </div>
+        </div>
+        <div class="alert-item a-info">
+          <div class="alert-icon">📋</div>
+          <div>
+            <div class="alert-text">Contrato SuperMax vence en 12 días</div>
+            <div class="alert-meta">Renovación pendiente · $412K/mes</div>
+          </div>
+        </div>
+        <div class="alert-item a-ok">
+          <div class="alert-icon">✅</div>
+          <div>
+            <div class="alert-text">Entrega a Unimarc confirmada</div>
+            <div class="alert-meta">Ruta R-07 · Estimado 13:30</div>
+          </div>
+        </div>
+        <div class="alert-item a-info">
+          <div class="alert-icon">🌡️</div>
+          <div>
+            <div class="alert-text">Ola de calor proyectada</div>
+            <div class="alert-meta">Jue–Dom · +28 °C en RM · Alta demanda</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gauge capacidad -->
+      <div class="section-label">Capacidad de producción</div>
+      <div class="card">
+        <div class="card-title">Uso de planta <span class="pill">Hoy</span></div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 200 110">
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="55.3"/>
+            <defs>
+              <linearGradient id="gg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1E6FBF"/>
+                <stop offset="100%" stop-color="#00C9FF"/>
+              </linearGradient>
+            </defs>
+            <line x1="100" y1="100" x2="43" y2="38" stroke="#00C9FF" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="100" cy="100" r="5" fill="#00C9FF"/>
+          </svg>
+          <div class="gauge-value">78%</div>
+          <div class="gauge-sublabel">Capacidad instalada utilizada</div>
+          <div class="gauge-stats">
+            <div class="gs"><div class="gs-val">48.2t</div><div class="gs-lbl">Producido</div></div>
+            <div class="gs"><div class="gs-val">61.8t</div><div class="gs-lbl">Capacidad</div></div>
+            <div class="gs"><div class="gs-val" style="color:var(--success)">13.6t</div><div class="gs-lbl">Disponible</div></div>
+          </div>
+          <div style="width:100%">
+            <div class="info-row"><span>Cámaras activas</span><span class="info-val" style="color:#fff">2 / 3</span></div>
+            <div class="info-row"><span>Temp. almacén</span><span class="info-val" style="color:var(--ice)">-18 °C</span></div>
+            <div class="info-row"><span>Stock disponible</span><span class="info-val" style="color:var(--success)">38.4 ton</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-resumen -->
+
+    <!-- ═══ TAB: VENTAS ═══ -->
+    <div class="tab-panel" id="tab-ventas">
+
+      <div class="section-label">Ventas por semana</div>
+      <div class="card">
+        <div class="card-title">Últimas 7 semanas <span class="pill">Toneladas</span></div>
+        <div class="bar-chart">
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:72%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:75%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl">S20</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:61%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:68%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl">S21</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:78%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:80%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl">S22</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:85%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:88%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl">S23</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:90%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:70%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl">S24</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:82%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:90%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl">S25</div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-wrap" style="height:100%">
+              <div class="bar" style="height:100%;background:linear-gradient(180deg,#00C9FF,#1E6FBF)"></div>
+              <div class="bar" style="height:95%;background:rgba(0,201,255,.3)"></div>
+            </div>
+            <div class="bar-lbl" style="color:#00C9FF;font-weight:600">S26</div>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#00C9FF,#1E6FBF)"></div>Granel</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(0,201,255,.4)"></div>Bolsa 2 kg</div>
+        </div>
+      </div>
+
+      <div class="section-label">Top clientes retail</div>
+      <div class="card">
+        <div class="card-title">Por ingresos <span class="pill">Este mes</span></div>
+        <div class="client-list">
+          <div class="client-row">
+            <div class="client-logo" style="background:rgba(255,0,0,.12)">🛒</div>
+            <div class="client-info">
+              <div class="client-name">SuperMax Chile</div>
+              <div class="client-detail">42 locales · contrato anual</div>
+              <div class="client-bar-wrap"><div class="client-bar-fill" style="width:92%"></div></div>
+            </div>
+            <div class="client-rev">$412K</div>
+          </div>
+          <div class="client-row">
+            <div class="client-logo" style="background:rgba(0,180,255,.12)">🏪</div>
+            <div class="client-info">
+              <div class="client-name">Unimarc</div>
+              <div class="client-detail">31 locales · mensual</div>
+              <div class="client-bar-wrap"><div class="client-bar-fill" style="width:74%"></div></div>
+            </div>
+            <div class="client-rev">$308K</div>
+          </div>
+          <div class="client-row">
+            <div class="client-logo" style="background:rgba(255,200,0,.12)">🏬</div>
+            <div class="client-info">
+              <div class="client-name">Mayorista 10</div>
+              <div class="client-detail">18 locales · spot</div>
+              <div class="client-bar-wrap"><div class="client-bar-fill" style="width:55%"></div></div>
+            </div>
+            <div class="client-rev">$229K</div>
+          </div>
+          <div class="client-row">
+            <div class="client-logo" style="background:rgba(100,200,100,.12)">🌿</div>
+            <div class="client-info">
+              <div class="client-name">Ekono / OK Market</div>
+              <div class="client-detail">26 locales · trimestral</div>
+              <div class="client-bar-wrap"><div class="client-bar-fill" style="width:43%"></div></div>
+            </div>
+            <div class="client-rev">$178K</div>
+          </div>
+          <div class="client-row">
+            <div class="client-logo" style="background:rgba(180,100,255,.12)">🧴</div>
+            <div class="client-info">
+              <div class="client-name">Jumbo / Santa Isabel</div>
+              <div class="client-detail">12 locales · anual</div>
+              <div class="client-bar-wrap"><div class="client-bar-fill" style="width:30%"></div></div>
+            </div>
+            <div class="client-rev">$124K</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-ventas -->
+
+    <!-- ═══ TAB: PEDIDOS ═══ -->
+    <div class="tab-panel" id="tab-pedidos">
+
+      <div class="section-label">Pedidos de hoy</div>
+      <div class="order-list">
+        <div class="order-item">
+          <div class="order-id">#4821</div>
+          <div class="order-info">
+            <div class="order-client">SuperMax Chile</div>
+            <div class="order-product">Bolsa sellada 2 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-entregado">Entregado</span>
+            <div class="order-ton">4.5 t</div>
+          </div>
+        </div>
+        <div class="order-item">
+          <div class="order-id">#4820</div>
+          <div class="order-info">
+            <div class="order-client">Unimarc</div>
+            <div class="order-product">Granel 25 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-transito">En tránsito</span>
+            <div class="order-ton">12.0 t</div>
+          </div>
+        </div>
+        <div class="order-item">
+          <div class="order-id">#4819</div>
+          <div class="order-info">
+            <div class="order-client">Mayorista 10</div>
+            <div class="order-product">Bolsa sellada 2 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-entregado">Entregado</span>
+            <div class="order-ton">3.2 t</div>
+          </div>
+        </div>
+        <div class="order-item">
+          <div class="order-id">#4818</div>
+          <div class="order-info">
+            <div class="order-client">Ekono</div>
+            <div class="order-product">Granel 25 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-pendiente">Pendiente</span>
+            <div class="order-ton">8.0 t</div>
+          </div>
+        </div>
+        <div class="order-item">
+          <div class="order-id">#4817</div>
+          <div class="order-info">
+            <div class="order-client">Jumbo</div>
+            <div class="order-product">Hielo seco 1 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-cancelado">Cancelado</span>
+            <div class="order-ton">0.8 t</div>
+          </div>
+        </div>
+        <div class="order-item">
+          <div class="order-id">#4816</div>
+          <div class="order-info">
+            <div class="order-client">SuperMax Chile</div>
+            <div class="order-product">Bolsa sellada 5 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-transito">En tránsito</span>
+            <div class="order-ton">6.1 t</div>
+          </div>
+        </div>
+        <div class="order-item">
+          <div class="order-id">#4815</div>
+          <div class="order-info">
+            <div class="order-client">Santa Isabel</div>
+            <div class="order-product">Bolsa sellada 2 kg</div>
+          </div>
+          <div class="order-right">
+            <span class="status s-entregado">Entregado</span>
+            <div class="order-ton">2.4 t</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-pedidos -->
+
+    <!-- ═══ TAB: PERFIL ═══ -->
+    <div class="tab-panel" id="tab-perfil">
+      <div class="section-label">Mi cuenta</div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+          <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#1E6FBF,#00C9FF);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;flex-shrink:0">MR</div>
+          <div>
+            <div style="font-size:16px;font-weight:600;color:#fff">Mario Reyes</div>
+            <div style="font-size:12px;color:var(--muted)">Gerente Comercial</div>
+          </div>
+        </div>
+        <div class="info-row"><span>Empresa</span><span class="info-val" style="color:#fff">IcePro SpA</span></div>
+        <div class="info-row"><span>Planta</span><span class="info-val" style="color:#fff">Pudahuel, RM</span></div>
+        <div class="info-row"><span>Turno activo</span><span class="info-val" style="color:var(--success)">Mañana</span></div>
+        <div class="info-row"><span>Último acceso</span><span class="info-val" style="color:var(--muted)">Hace 2 min</span></div>
+      </div>
+      <div class="section-label">Sistema</div>
+      <div class="card">
+        <div class="info-row"><span>Versión</span><span class="info-val" style="color:var(--muted)">IcePro v2.4.1</span></div>
+        <div class="info-row"><span>Datos actualizados</span><span class="info-val" style="color:var(--success)">En vivo</span></div>
+        <div class="info-row"><span>Notificaciones</span><span class="info-val" style="color:var(--ice)">Activadas</span></div>
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- FAB -->
+  <button class="fab" title="Nuevo pedido">＋</button>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('resumen', this)">
+      <span class="nav-icon">📊</span>Resumen
+    </button>
+    <button class="nav-btn" onclick="switchTab('ventas', this)">
+      <span class="nav-icon">📈</span>Ventas
+    </button>
+    <button class="nav-btn" onclick="switchTab('pedidos', this)">
+      <span class="nav-icon">📦</span>Pedidos
+    </button>
+    <button class="nav-btn" onclick="switchTab('perfil', this)">
+      <span class="nav-icon">👤</span>Perfil
+    </button>
+  </nav>
+
+</div><!-- /app -->
+
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('scrollArea').scrollTop = 0;
+}
+</script>
+</body>
+</html>
